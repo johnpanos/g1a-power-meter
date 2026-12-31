@@ -1,0 +1,30 @@
+import {parseMetrics, limiterShares, judge, panelText, usualWatts} from '../metrics.js';
+let bad = 0;
+const eq = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) bad++;
+    print(`${ok ? 'ok  ' : 'FAIL'} ${name}${ok ? '' : `: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`}`); };
+function sample({w = 47560, c = [2311, 33581629, 3816842, 2133869, 34003640, 0, 0], ver = 3, size = 264} = {}) {
+    const b = new Uint8Array(size), v = new DataView(b.buffer);
+    v.setUint16(0, size, true); v.setUint8(2, ver); v.setUint8(3, 0);
+    if (size < 260) return b;
+    v.setUint16(4, 6600, true); v.setUint16(40, 4406, true); v.setUint32(112, w, true); v.setUint32(124, 0xffffffff, true);
+    c.forEach((n, i) => v.setUint32(228 + 4 * i, n, true));
+    return b;
+}
+const a = parseMetrics(sample()), z = parseMetrics(sample({w: 34072, c: [2311, 33581950, 3817072, 2133869, 34009158, 0, 0]}));
+eq('watts', a.watts, 47.56); eq('skin', a.skinTemp, 44.06); eq('missing graphics watts', a.gfxWatts, null);
+eq('other version refused', parseMetrics(sample({ver: 2})), null); eq('short file refused', parseMetrics(sample({size: 100})), null);
+eq('empty refused', parseMetrics(new Uint8Array(0)), null);
+const s = limiterShares(a.counters, z.counters, 20000);
+eq('heat share', Math.round(s.core * 100), 28);
+eq('real sample reads as heat', judge({watts: 34, shares: s, usual: 70, onAc: true}).kind, 'heat');
+const no = {prochot: 0, spl: 0, fppt: 0, sppt: 0, core: 0, gfx: 0, soc: 0};
+const j = (o, x = {}) => judge({watts: 69, shares: {...no, ...o}, usual: 70, onAc: true, ...x}).kind;
+eq('idle', j({}), 'ok'); eq('normal limit', j({spl: .8}), 'cap'); eq('limit lowered', j({spl: .8}, {watts: 46}), 'reduced');
+eq('balanced 60 W is normal', j({spl: .8}, {watts: 59, usual: 60}), 'cap');
+eq('battery', j({sppt: .8}, {watts: 40, onAc: false}), 'battery'); eq('tiny blip ignored', j({fppt: .01}), 'ok');
+eq('unknown mode', j({spl: .8}, {watts: 20, usual: null}), 'cap'); eq('first read', judge({watts: 5, shares: null}).kind, 'starting');
+const u = (profile, onAc = true, isG1a = true) => usualWatts({isG1a, profile, onAc});
+eq('usual limit', [u('performance'), u('balanced'), u('custom'), u('performance', false), u('performance', true, false)], [70, 60, null, null, null]);
+eq('counter wrap', limiterShares({core: 4294967290}, {core: 994}, 1000).core, 1);
+eq('panel', panelText(47.56, 96.1, {short: 'Hot'}), '48 W  96°  Hot'); eq('panel no reading', panelText(undefined, 50, null), 'No reading');
+print(bad ? `${bad} FAILED` : 'all passed'); imports.system.exit(bad ? 1 : 0);

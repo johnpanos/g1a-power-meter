@@ -1,0 +1,7 @@
+{
+  "uuid": "g1a-power-meter@local",
+  "name": "G1a Power Meter",
+  "description": "Shows package watts, temperature and what is holding the chip back on AMD Strix Halo laptops such as the HP ZBook Ultra G1a. Reads only, needs no root.",
+  "shell-version": ["46", "47", "48", "49", "50"],
+  "version-name": "0.1.0"
+}
