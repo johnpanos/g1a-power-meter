@@ -9,7 +9,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
-import {parseMetrics, limiterShares, judge, panelText, usualWatts} from './metrics.js';
+import {parseMetrics, limiterShares, judge, panelText, usualWatts, withHeat} from './metrics.js';
 
 const INTERVAL_S = 3;
 // For testing without the hardware: point this at a folder laid out like /sys
@@ -127,7 +127,7 @@ class G1aPowerIndicator extends PanelMenu.Button {
             const now = GLib.get_monotonic_time() / 1000;
             const shares = this._prev ? limiterShares(this._prev.counters, m.counters, now - this._prev.at) : null;
             this._prev = {counters: m.counters, at: now};
-            verdict = judge({watts: m.watts, shares, usual, onAc});
+            verdict = withHeat(judge({watts: m.watts, shares, usual, onAc}), shares, cpu);
         } else {
             this._prev = null;
         }

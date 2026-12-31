@@ -58,7 +58,7 @@ export function judge({watts, shares, usual, onAc}) {
     const power = Math.max(shares.spl, shares.fppt, shares.sppt);
     if (heat < THRESHOLD && power < THRESHOLD)
         return {kind: 'ok', short: '', text: 'Nothing is holding it back'};
-    if (heat >= power) {
+    if (power < THRESHOLD) {
         const where = shares.prochot >= THRESHOLD && shares.prochot === heat ? 'the laptop asked the chip to slow down'
             : shares.core === heat ? 'the processor is too hot'
                 : shares.gfx === heat ? 'the graphics are too hot' : 'the chip is too hot';
@@ -81,4 +81,14 @@ export function panelText(watts, temp, verdict) {
     if (verdict?.short)
         parts.push(verdict.short);
     return parts.join('  ');
+}
+
+// Heat and a power limit can hold the chip back together, so name both.
+export function withHeat(v, shares, temp) {
+    if (!['cap', 'reduced', 'battery'].includes(v.kind))
+        return v;
+    const slowed = Math.max(shares.core, shares.gfx, shares.soc, shares.prochot) >= THRESHOLD;
+    if (!slowed && !(temp >= 95))
+        return v;
+    return {kind: 'heat', short: `Hot, ${v.short.toLowerCase()}`, text: `${v.text}, and ${slowed ? 'slowed by heat' : 'very hot'}`};
 }

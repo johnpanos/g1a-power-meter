@@ -1,4 +1,4 @@
-import {parseMetrics, limiterShares, judge, panelText, usualWatts} from '../metrics.js';
+import {parseMetrics, limiterShares, judge, panelText, usualWatts, withHeat} from '../metrics.js';
 let bad = 0;
 const eq = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) bad++;
     print(`${ok ? 'ok  ' : 'FAIL'} ${name}${ok ? '' : `: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`}`); };
@@ -22,6 +22,14 @@ const j = (o, x = {}) => judge({watts: 69, shares: {...no, ...o}, usual: 70, onA
 eq('idle', j({}), 'ok'); eq('normal limit', j({spl: .8}), 'cap'); eq('limit lowered', j({spl: .8}, {watts: 46}), 'reduced');
 eq('balanced 60 W is normal', j({spl: .8}, {watts: 59, usual: 60}), 'cap');
 eq('battery', j({sppt: .8}, {watts: 40, onAc: false}), 'battery'); eq('tiny blip ignored', j({fppt: .01}), 'ok');
+const t = (o, temp = 98) => { const sh = {...no, ...o}, v = withHeat(judge({watts: 55, shares: sh, usual: 70, onAc: true}), sh, temp); return [v.kind, v.short, v.text]; };
+const cut = 'Held near 55 W, below the usual 70 W';
+eq('heat and lowered limit', t({core: .3, spl: .9}), ['heat', 'Hot, limit cut', `${cut}, and slowed by heat`]);
+eq('stronger heat still names the limit', t({core: .9, spl: .3}), ['heat', 'Hot, limit cut', `${cut}, and slowed by heat`]);
+eq('lowered limit, very hot', t({spl: .9}), ['heat', 'Hot, limit cut', `${cut}, and very hot`]);
+eq('lowered limit, cool', t({spl: .9}, 71), ['reduced', 'Limit cut', cut]);
+eq('lowered limit, no temperature', t({spl: .9}, null), ['reduced', 'Limit cut', cut]);
+eq('heat only', t({core: .9}), ['heat', 'Hot', 'Slowed by heat: the processor is too hot']);
 eq('unknown mode', j({spl: .8}, {watts: 20, usual: null}), 'cap'); eq('first read', judge({watts: 5, shares: null}).kind, 'starting');
 const u = (profile, onAc = true, isG1a = true) => usualWatts({isG1a, profile, onAc});
 eq('usual limit', [u('performance'), u('balanced'), u('custom'), u('performance', false), u('performance', true, false)], [70, 60, null, null, null]);

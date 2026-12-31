@@ -11,7 +11,8 @@ A GNOME top bar applet for the HP ZBook Ultra G1a (AMD Strix Halo). It shows how
 | `11 W  48°` | Nothing is holding the chip back |
 | `48 W  96°  Hot` | It is slowed down by heat |
 | `69 W  82°  Capped` | It is at its normal power limit, or at the battery's |
-| `46 W  71°  Limit cut` | It is being held well under its normal power limit |
+| `46 W  71°  Limit cut` | It is being held well under its usual power limit |
+| `55 W  98°  Hot, limit cut` | Both at once |
 | `No reading` | This computer doesn't offer the numbers the applet needs |
 
 Click it for chip power, the usual limit, graphics power, temperatures, power mode and power source.
@@ -37,7 +38,7 @@ To remove it, run `gnome-extensions uninstall g1a-power-meter@local`.
 ## What it needs
 
 - A Strix Halo chip, such as the Ryzen AI MAX+ PRO 395, on a Linux kernel whose graphics driver reports `gpu_metrics` version 3.0.
-- GNOME Shell 46 to 50. So far it has been tried on 46 only, with pretend numbers.
+- GNOME Shell 46 to 50. It has been tried on 50 on a real G1a, and on 46 with pretend numbers.
 
 ## How far to trust it
 
